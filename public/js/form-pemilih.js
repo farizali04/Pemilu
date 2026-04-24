@@ -36,6 +36,13 @@ function parseNIK(nik) {
   return { tanggalLahir: tgl, jenisKelamin, umur };
 }
 
+function getNikIssueMessage(nik) {
+  if (!nik) return 'NIK kosong. Data akan disimpan sebagai bermasalah.';
+  if (!/^\d+$/.test(nik)) return 'NIK harus berupa angka.';
+  if (nik.length !== 16) return `NIK ${nik.length} digit. Data akan disimpan sebagai bermasalah.`;
+  return '';
+}
+
 // ── Event: NIK berubah → auto-fill & cek duplikat ────
 function onNIKInput() {
   const nik = document.getElementById('inp-nik').value.trim();
@@ -50,7 +57,16 @@ function onNIKInput() {
   if (umurEl) umurEl.textContent = '';
   if (nikStatus) { nikStatus.className = 'nik-status'; nikStatus.textContent = ''; }
 
-  if (nik.length < 16) return;
+  if (!nik.length) return;
+
+  const nikIssue = getNikIssueMessage(nik);
+  if (nikIssue) {
+    if (nikStatus) {
+      nikStatus.className = 'nik-status nik-danger';
+      nikStatus.textContent = nikIssue;
+    }
+    return;
+  }
 
   // Auto-fill dari NIK
   const parsed = parseNIK(nik);
@@ -109,8 +125,18 @@ async function submitTambahPemilih() {
   const jenisKelamin = document.getElementById('inp-jk').value;
 
   hideAlerts();
-  if (!nama || !nik || !kaderId) { showError('Nama, NIK, dan Kader wajib diisi!'); return; }
-  if (nik.length !== 16 || isNaN(nik)) { showError('NIK harus 16 digit angka!'); return; }
+  if (!nama || !kaderId) { showError('Nama dan Kader wajib diisi!'); return; }
+
+  if (nik && !/^\d+$/.test(nik)) { showError('NIK harus berupa angka!'); return; }
+
+  if (!nik) {
+    const confirmSave = confirm('Data tanpa NIK akan disimpan dengan status "bermasalah" dan bisa dilengkapi nanti. Lanjutkan?');
+    if (!confirmSave) return;
+  } else if (nik.length !== 16) {
+    const kondisiDigit = nik.length < 16 ? 'kurang' : 'lebih';
+    const confirmSave = confirm(`NIK ${kondisiDigit} dari 16 digit (${nik.length} digit). Data akan disimpan dengan status "bermasalah" dan bisa diedit nanti. Lanjutkan?`);
+    if (!confirmSave) return;
+  }
 
   // ═══ KUNCI TOMBOL ═══
   lockSubmitButton();
@@ -147,8 +173,18 @@ async function submitEditPemilih() {
   const jenisKelamin = document.getElementById('inp-jk').value;
 
   hideAlerts();
-  if (!nama || !nik || !kaderId) { showError('Semua field wajib diisi!'); return; }
-  if (nik.length !== 16 || isNaN(nik)) { showError('NIK harus 16 digit angka!'); return; }
+  if (!nama || !kaderId) { showError('Nama dan Kader wajib diisi!'); return; }
+
+  if (nik && !/^\d+$/.test(nik)) { showError('NIK harus berupa angka!'); return; }
+
+  if (!nik) {
+    const confirmSave = confirm('Data tanpa NIK akan tetap disimpan sebagai "bermasalah". Lanjutkan perubahan?');
+    if (!confirmSave) return;
+  } else if (nik.length !== 16) {
+    const kondisiDigit = nik.length < 16 ? 'kurang' : 'lebih';
+    const confirmSave = confirm(`NIK ${kondisiDigit} dari 16 digit (${nik.length} digit). Data akan tetap disimpan sebagai "bermasalah". Lanjutkan perubahan?`);
+    if (!confirmSave) return;
+  }
 
   lockSubmitButton();
 
